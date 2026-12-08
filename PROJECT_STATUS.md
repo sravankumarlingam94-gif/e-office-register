@@ -29,3 +29,9 @@
 - Separate Supabase project from the user's other apps.
 - No external AI APIs; deterministic extraction first.
 - Sign-up creates a profile with no role; nothing is visible until an admin assigns a role.
+
+## Phase 2 (in progress) — letter upload and auto-fill
+- Done: Inward form accepts a PDF or image, or a camera photo. PDF text is read with PDF.js; scanned pages and photos are recognised in the browser with Tesseract (English + Telugu). Letter No., letter date, sender, sender office, subject and references are suggested and highlighted for the clerk to check. The file is stored in the private `documents` bucket under `<office_id>/inward/<letter_id>/`, with a `documents` row (SHA-256, page count, extracted text). Register list shows "View letter" (5-minute signed link).
+- Tested: auto-fill on a synthetic text PDF (all six fields correct); build passes.
+- Not yet tested: photo/scanned OCR end to end (needs a browser with internet to load the OCR engine), live upload to storage.
+- Pending: outward attachments, re-extraction, version history.

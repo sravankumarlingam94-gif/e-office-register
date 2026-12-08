@@ -23,10 +23,19 @@ const T: Record<string, [string, string]> = {
   role: ['Role', 'పాత్ర'], roles: ['Roles', 'పాత్రలు'], grant: ['Assign role', 'పాత్ర కేటాయించు'], remove: ['Remove', 'తొలగించు'], employee: ['Employee', 'ఉద్యోగి'], designation: ['Designation', 'హోదా'], empCode: ['Employee code', 'ఉద్యోగి కోడ్'], phone: ['Phone', 'ఫోన్'],
   when: ['When', 'ఎప్పుడు'], who: ['Who', 'ఎవరు'], action: ['Action', 'చర్య'], table: ['Record', 'రికార్డు'], registered: ['Registered', 'నమోదైంది'],
   dark: ['Dark', 'డార్క్'], light: ['Light', 'లైట్'], required: ['Sender and subject are required.', 'పంపినవారు, విషయం తప్పనిసరి.'], savedOk: ['Saved.', 'భద్రపరచబడింది.'],
-  phase: ['Document upload, OCR, forwarding and tracking arrive in the next phases.', 'డాక్యుమెంట్ అప్‌లోడ్, OCR, ఫార్వర్డింగ్, ట్రాకింగ్ తదుపరి దశల్లో వస్తాయి.'],
+  phase: ['Upload a letter or take a photo to fill the entry automatically. Forwarding and tracking arrive in the next phases.', 'లేఖను అప్‌లోడ్ చేసి లేదా ఫోటో తీసి నమోదు వివరాలు ఆటోమేటిక్‌గా నింపండి. ఫార్వర్డింగ్, ట్రాకింగ్ తదుపరి దశల్లో వస్తాయి.'],
   r_super_admin: ['Super Admin', 'సూపర్ అడ్మిన్'], r_office_admin: ['Office Admin', 'కార్యాలయ అడ్మిన్'], r_inward_clerk: ['Inward Clerk', 'ఇన్‌వర్డ్ క్లర్క్'], r_outward_clerk: ['Outward Clerk', 'అవుట్‌వర్డ్ క్లర్క్'], r_officer: ['Officer', 'అధికారి'], r_section_employee: ['Section Employee', 'విభాగ ఉద్యోగి'], r_auditor: ['Read-only Auditor', 'ఆడిటర్ (చదవడం మాత్రమే)'],
   p_normal: ['Normal', 'సాధారణ'], p_urgent: ['Urgent', 'అత్యవసరం'], p_most_urgent: ['Most urgent', 'అతి అత్యవసరం'],
   s_registered: ['Registered', 'నమోదైంది'], s_forwarded: ['Forwarded', 'ఫార్వర్డ్'], s_received: ['Received', 'అందింది'], s_acknowledged: ['Acknowledged', 'అంగీకరించారు'], s_returned: ['Returned', 'తిరిగి పంపారు'], s_in_progress: ['In progress', 'ప్రగతిలో'], s_closed: ['Closed', 'మూసివేశారు'], s_reopened: ['Reopened', 'మళ్లీ తెరిచారు'],
+  upTitle: ['Upload the letter — fields fill automatically', 'లేఖను అప్‌లోడ్ చేయండి — వివరాలు ఆటోమేటిక్‌గా నిండుతాయి'],
+  upHint: ['PDF or photo. The letter is read on this device only; check the filled fields before saving.', 'PDF లేదా ఫోటో. లేఖను ఈ పరికరంలోనే చదువుతుంది; సేవ్ చేసే ముందు నింపిన వివరాలు సరిచూడండి.'],
+  upFile: ['Upload PDF / image', 'PDF / చిత్రం అప్‌లోడ్'], upCam: ['Take photo', 'ఫోటో తీయండి'],
+  x_reading: ['Reading the letter…', 'లేఖను చదువుతోంది…'], x_ocrLoad: ['Preparing text recognition (first time takes a minute)…', 'అక్షర గుర్తింపు సిద్ధమవుతోంది (మొదటిసారి ఒక నిమిషం)…'], x_ocrRun: ['Recognising text…', 'అక్షరాలను గుర్తిస్తోంది…'],
+  filledN: ['{n} fields filled from the letter (green). Please check them.', 'లేఖ నుండి {n} వివరాలు నిండాయి (ఆకుపచ్చ). దయచేసి సరిచూడండి.'],
+  filledNone: ['Could not identify fields. Please type them.', 'వివరాలు గుర్తించలేకపోయింది. దయచేసి టైప్ చేయండి.'],
+  seeText: ['Show text read', 'చదివిన పాఠ్యం చూపు'], badType: ['Only PDF or image files are allowed.', 'PDF లేదా చిత్రం మాత్రమే.'], tooBig: ['File is larger than 25 MB.', 'ఫైల్ 25 MB కంటే పెద్దది.'],
+  fileSaved: ['letter attached', 'లేఖ జత చేయబడింది'], fileFail: ['record saved, but the letter file was not attached', 'రికార్డు సేవ్ అయింది, కానీ లేఖ ఫైల్ జత కాలేదు'],
+  viewLetter: ['View letter', 'లేఖ చూడండి'],
 }
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string }>({ lang: 'en', setLang: () => {}, t: k => k })
 export function I18nProvider({ children }: { children: ReactNode }) {
