@@ -6,5 +6,5 @@ Digital Inward, Outward & Letter Tracking System.
 - Built site: `docs/` (served by GitHub Pages from main /docs)
 - Backend: Supabase (Auth, Postgres with row-level security, private Storage)
 
-Build: `npm install && npm run build`, then copy `dist/` to `docs/`.
+Build: `npm install && ./publish.sh`, then copy `dist/` to `docs/`.
 See `PROJECT_STATUS.md` for progress.
