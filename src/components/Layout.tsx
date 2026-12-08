@@ -32,6 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           <div className="flex rounded-lg border border-slate-300 dark:border-navy-700 overflow-hidden text-sm">{(['en', 'te'] as const).map(l => <button key={l} className={'px-3 h-9 ' + (lang === l ? 'bg-navy-800 text-white' : '')} onClick={() => setLang(l)}>{l === 'en' ? 'English' : 'తెలుగు'}</button>)}</div>
           <button className="btn-ghost h-9" onClick={() => setDark(!dark)}>{dark ? t('light') : t('dark')}</button>
+          <button className="btn-ghost h-9" onClick={async () => { const np = prompt(t('newPw')); if (!np) return; if (np.length < 8) { alert(t('newPw')); return } const { error } = await supabase.auth.updateUser({ password: np }); alert(error ? error.message : t('pwChanged')) }}>{t('changePw')}</button>
           <button className="btn-ghost h-9" onClick={() => supabase.auth.signOut()}>{t('signOut')}</button>
         </div></header>
       <main className="p-4 lg:p-8 max-w-[1400px]">{children}</main>

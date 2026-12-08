@@ -5,13 +5,13 @@ import { ErrorBox, OkBox } from '../components/ui'
 export default function Login() {
   const { t, lang, setLang } = useI18n()
   const [mode, setMode] = useState<'in' | 'up'>('in')
-  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState('')
+  const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState(''); const [show, setShow] = useState(false)
   const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent) {
     e.preventDefault(); setErr(null); setOk(null); setBusy(true)
     try {
-      if (mode === 'in') { const { error } = await supabase.auth.signInWithPassword({ email, password: pw }); if (error) throw error }
-      else { const { error } = await supabase.auth.signUp({ email, password: pw, options: { data: { full_name: name }, emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; setOk(t('checkMail')); setMode('in') }
+      if (mode === 'in') { const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw }); if (error) throw error }
+      else { const { error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password: pw, options: { data: { full_name: name }, emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; setOk(t('checkMail')); setMode('in') }
     } catch (e) { setErr(errText(e)) } finally { setBusy(false) }
   }
   return <div className="min-h-screen grid lg:grid-cols-2">
@@ -28,8 +28,8 @@ export default function Login() {
         <h2 className="text-2xl font-bold mb-6">{mode === 'in' ? t('signIn') : t('signUp')}</h2>
         <ErrorBox msg={err} /><OkBox msg={ok} />
         {mode === 'up' && <label className="block mb-3"><span className="label">{t('fullName')}</span><input className="input" required value={name} onChange={e => setName(e.target.value)} /></label>}
-        <label className="block mb-3"><span className="label">{t('email')}</span><input className="input" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label className="block mb-5"><span className="label">{t('password')}</span><input className="input" type="password" required minLength={8} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} /></label>
+        <label className="block mb-3"><span className="label">{t('email')}</span><input className="input" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label className="block mb-5"><span className="label">{t('password')}</span><div className="flex gap-2"><input className="input" type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={8} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} /><button type="button" className="btn-ghost h-11 px-3 text-sm" onClick={() => setShow(!show)}>{t('showPw')}</button></div></label>
         <button className="btn-primary w-full h-11" disabled={busy}>{busy ? t('loading') : mode === 'in' ? t('signIn') : t('signUp')}</button>
         <button type="button" className="mt-4 text-sm text-navy-600 underline w-full" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(null) }}>{mode === 'in' ? t('noAccount') : t('haveAccount')}</button>
       </form></div></div>
