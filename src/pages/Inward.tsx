@@ -69,7 +69,7 @@ function RegisterForm({ offices, sections, onClose, onDone }: { offices: { id: s
       const use = isPdf ? fl : await normaliseImage(fl)
       if (use.size > 25 * 1024 * 1024) throw new Error(t('tooBig'))
       setFile(use)
-      const x = await extractFile(use, (m, pct) => setProg(t('x_' + m) + (pct !== undefined ? ` ${pct}%` : '')))
+      const x = await extractFile(use, (m, pct, pg, of) => setProg(t('x_' + m).replace('{p}', String(pg ?? '')).replace('{n}', String(of ?? '')) + (pct !== undefined ? ` ${pct}%` : '')))
       setExt(x); setProg(null)
       const sg = suggestFields(x.text) as Record<string, string | undefined>
       const nf = { ...f }; const got: string[] = []

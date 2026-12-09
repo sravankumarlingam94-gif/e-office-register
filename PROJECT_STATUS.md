@@ -33,5 +33,8 @@
 ## Phase 2 (in progress) — letter upload and auto-fill
 - Done: Inward form accepts a PDF or image, or a camera photo. PDF text is read with PDF.js; scanned pages and photos are recognised in the browser with Tesseract (English + Telugu). Letter No., letter date, sender, sender office, subject and references are suggested and highlighted for the clerk to check. The file is stored in the private `documents` bucket under `<office_id>/inward/<letter_id>/`, with a `documents` row (SHA-256, page count, extracted text). Register list shows "View letter" (5-minute signed link).
 - Tested: auto-fill on a synthetic text PDF (all six fields correct); build passes.
-- Not yet tested: photo/scanned OCR end to end (needs a browser with internet to load the OCR engine), live upload to storage.
+- OCR engine and English/Telugu language data are served from the site itself (`/ocr`), so recognition needs no third-party server.
+- Field rules cover letters (From/Sub/Ref), memos and G.O.s (ABSTRACT subject, G.O.O./Ms./Rt. numbers, "Read the following" references, signature above "To"/"Copy to").
+- Tested end to end in the app: synthetic letter PDF; a scanned 3-page G.O. (PDF) — all six fields filled; page 1 of the same G.O. as a photo — five fields (signature is on page 2). OCR can misread individual characters (e.g. names, "&"), so the clerk checks the highlighted fields.
+- Not yet tested: live upload to storage from a real login.
 - Pending: outward attachments, re-extraction, version history.

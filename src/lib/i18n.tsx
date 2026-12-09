@@ -30,7 +30,7 @@ const T: Record<string, [string, string]> = {
   upTitle: ['Upload the letter — fields fill automatically', 'లేఖను అప్‌లోడ్ చేయండి — వివరాలు ఆటోమేటిక్‌గా నిండుతాయి'],
   upHint: ['PDF or photo. The letter is read on this device only; check the filled fields before saving.', 'PDF లేదా ఫోటో. లేఖను ఈ పరికరంలోనే చదువుతుంది; సేవ్ చేసే ముందు నింపిన వివరాలు సరిచూడండి.'],
   upFile: ['Upload PDF / image', 'PDF / చిత్రం అప్‌లోడ్'], upCam: ['Take photo', 'ఫోటో తీయండి'],
-  x_reading: ['Reading the letter…', 'లేఖను చదువుతోంది…'], x_ocrLoad: ['Preparing text recognition (first time takes a minute)…', 'అక్షర గుర్తింపు సిద్ధమవుతోంది (మొదటిసారి ఒక నిమిషం)…'], x_ocrRun: ['Recognising text…', 'అక్షరాలను గుర్తిస్తోంది…'],
+  x_reading: ['Reading the letter…', 'లేఖను చదువుతోంది…'], x_ocrLoad: ['Preparing text recognition (first time takes about a minute)…', 'అక్షర గుర్తింపు సిద్ధమవుతోంది (మొదటిసారి ఒక నిమిషం)…'], x_ocrPage: ['Reading page {p} of {n}…', 'పేజీ {p}/{n} చదువుతోంది…'], x_ocrRun: ['Recognising text…', 'అక్షరాలను గుర్తిస్తోంది…'],
   filledN: ['{n} fields filled from the letter (green). Please check them.', 'లేఖ నుండి {n} వివరాలు నిండాయి (ఆకుపచ్చ). దయచేసి సరిచూడండి.'],
   filledNone: ['Could not identify fields. Please type them.', 'వివరాలు గుర్తించలేకపోయింది. దయచేసి టైప్ చేయండి.'],
   seeText: ['Show text read', 'చదివిన పాఠ్యం చూపు'], badType: ['Only PDF or image files are allowed.', 'PDF లేదా చిత్రం మాత్రమే.'], tooBig: ['File is larger than 25 MB.', 'ఫైల్ 25 MB కంటే పెద్దది.'],
