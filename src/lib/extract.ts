@@ -73,15 +73,24 @@ export async function extractFile(file: File, progress: Progress): Promise<Extra
     const n = Math.min(doc.numPages, MAX_PAGES); let text = ''
     for (let i = 1; i <= n; i++) {
       const pg = await doc.getPage(i); const tc = await pg.getTextContent()
-      let line = '', lastY: number | null = null
-      for (const it of tc.items as { str: string; transform: number[]; hasEOL?: boolean }[]) {
-        const y = it.transform[5]
-        if (lastY !== null && Math.abs(y - lastY) > 3) { text += line.trimEnd() + '\n'; line = '' }
-        line += it.str + (it.hasEOL ? '' : ''); lastY = y
+      // Rebuild lines from positioned text pieces: group by baseline, order left to right, keep word gaps.
+      const items = (tc.items as { str: string; transform: number[]; width: number }[]).filter(it => it.str !== undefined)
+      const rows: { y: number; parts: { x: number; w: number; s: string }[] }[] = []
+      for (const it of items) {
+        const y = it.transform[5], x = it.transform[4]
+        let r = rows.find(r => Math.abs(r.y - y) < 3)
+        if (!r) { r = { y, parts: [] }; rows.push(r) }
+        r.parts.push({ x, w: it.width || 0, s: it.str })
       }
-      text += line.trimEnd() + '\n\f\n'
+      rows.sort((a, b) => b.y - a.y)
+      for (const r of rows) {
+        r.parts.sort((a, b) => a.x - b.x); let line = '', end = -1e9
+        for (const p of r.parts) { if (line && p.x - end > 1.5 && !line.endsWith(' ') && !p.s.startsWith(' ')) line += ' '; line += p.s; end = p.x + p.w }
+        if (line.trim()) text += line.trimEnd() + '\n'
+      }
+      text += '\f\n'
     }
-    if (text.replace(/\s/g, '').length > 80) return { text, pages: doc.numPages, ocr: false }
+    if ((text.match(/[A-Za-z]{3,}/g) || []).length >= 40 || (text.match(/[\u0C00-\u0C7F]/g) || []).length > 80) return { text, pages: doc.numPages, ocr: false }
     // Scanned PDF: render pages and recognise them.
     const canvases: HTMLCanvasElement[] = []
     for (let i = 1; i <= n; i++) {

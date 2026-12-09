@@ -23,9 +23,14 @@ export function findDate(s: string): string | undefined {
 const clean = (s: string) => s.replace(/\s+/g, ' ').replace(/^[\s:;.\-–~,]+|[\s:;\-–~,]+$/g, '').trim()
 // ***** / ----- lines, and how OCR often reads them ("RERRK", "KKK")
 const isRule = (l: string) => { const c = l.replace(/\s/g, ''); return /^[*\-_=~.•]{3,}$/.test(c) || /^[*KkXxRrEeOo#+]{3,12}$/.test(c) || (/^[A-Z*]{3,8}$/.test(c) && !/[AIOU]/.test(c)) }
-const SALUTE = /^(sir|madam|sir\s*\/\s*madam|respected|dear|order\s*:?|orders?\s*:|proceedings\s*:?|memo\s*:?|with reference|in the reference|in continuation|the attention|ఆర్డరు|ఉత్తర్వు)/i
-const SUBJ = /^(?:sub(?:ject)?|విషయం|విశయం)\s*[:;.\-–]+\s*(.*)$/i
-const REFL = /^(?:ref(?:erence)?s?|read(?:\s+the\s+following)?|read\s*:|సూచిక|చదువబడినవి)\s*[:;.\-–]*\s*(.*)$/i
+const SALUTE = /^(అయ్యా|అమ్మా|మహాశయా|sir|madam|sir\s*\/\s*madam|respected|dear|order\s*:?|orders?\s*:|proceedings\s*:?|memo\s*:?|with reference|in the reference|in continuation|the attention|ఆర్డరు|ఉత్తర్వు)/i
+// Labels as typed and as OCR often reads them ("Sub :-", "Sub.", "5ub", "Subject-", "Ref :", "Reff", Telugu forms)
+const SUBW = String.raw`(?:s[uoa]b(?:ject)?|5ub|విషయము|విషయం|విశయం|విషయ)`
+const REFW = String.raw`(?:ref(?:erence)?s?|reff|rel|read(?:\s+the\s+following)?|సూచిక|సూచన(?:లు)?|ప్రస్తావన|చదువుము|చదువబడినవి|చదువండి)`
+const SUBJ = new RegExp(String.raw`^[\W\d]{0,3}` + SUBW + String.raw`\s*[:;.,\-–—=~]+\s*(.*)$`, 'i')
+const SUBJ2 = new RegExp(String.raw`(?:^|\s)` + SUBW + String.raw`\s*[:\-–—]+\s*(.{8,})$`, 'i')          // label in the middle of a line
+const REFL = new RegExp(String.raw`^[\W\d]{0,3}` + REFW + String.raw`\s*[:;.,\-–—=~]+\s*(.*)$`, 'i')
+const REFL2 = new RegExp(String.raw`^[\W\d]{0,3}(?:ref|read)\s+(?=\d|[(])(.*)$`, 'i')
 const TOL = /^(?:to|copy\s*to(?:\s*the)?|కు|ప్రతి)\s*[:;.\-]?\s*(.*)$/i
 const DESIG = /(chief engineer|superintending engineer|executive engineer|deputy executive engineer|assistant executive engineer|assistant engineer|chief general manager|general manager|joint managing director|managing director|chairman|director|joint secretary|deputy secretary|assistant secretary|secretary|financial advis[eo]r|chief controller|controller|divisional engineer|commissioner|collector|chief personnel officer|personnel officer|accounts officer|senior accounts officer|officer|manager|principal|registrar|section officer|station head|ఇంజనీర్|డైరెక్టర్|కార్యదర్శి|అధికారి)/i
 
@@ -46,11 +51,12 @@ export function suggestFields(raw: string): Suggest {
   const out: Suggest = {}
 
   // 1) Subject: "Sub:" line, or the ABSTRACT paragraph of a G.O. / proceedings
-  for (let i = 0; i < lines.length && !out.subject; i++) {
-    const m = lines[i].match(SUBJ)
+  for (let pass = 0; pass < 2 && !out.subject; pass++) for (let i = 0; i < lines.length && !out.subject; i++) {
+    if (pass === 1 && i > 40) break
+    const m = lines[i].match(pass === 0 ? SUBJ : SUBJ2)
     if (m) {
       let s = m[1]
-      for (let j = i + 1; j < Math.min(lines.length, i + 5); j++) { if (isRule(lines[j]) || SALUTE.test(lines[j]) || REFL.test(lines[j]) || NUMRE.test(fixNo(lines[j]))) break; s += ' ' + lines[j] }
+      for (let j = i + 1; j < Math.min(lines.length, i + 5); j++) { if (isRule(lines[j]) || SALUTE.test(lines[j]) || REFL.test(lines[j]) || REFL2.test(lines[j]) || NUMRE.test(fixNo(lines[j]))) break; s += ' ' + lines[j] }
       out.subject = clean(s)
     }
   }
@@ -77,6 +83,12 @@ export function suggestFields(raw: string): Suggest {
       break
     }
   }
+  if (!out.letter_no) {
+    for (const l of head) { const m = l.match(/((?:లేఖ|మెమో|ఉత్తర్వు|ప్రొసీడింగ్స్|జి\.?\s*ఓ\.?)\s*(?:సంఖ్య|నెం\.?)\s*[:.]?\s*[^\s]+)/); if (m) { out.letter_no = clean(m[1]); const d = findDate(l.slice((m.index || 0) + m[1].length)); if (d) out.letter_date = d; break } }
+  }
+  if (!out.letter_date) {
+    for (const l of head) { const k = l.search(/తేది|తేదీ/); if (k >= 0) { const d = findDate(l.slice(k)); if (d) { out.letter_date = d; break } } }
+  }
   if (!out.letter_date) {
     for (const l of head) { if (/\b(dt|dated|date)\b/i.test(l) && !/^(\d+\)|ref|read)/i.test(l)) { const d = findDate(l.slice(l.search(/\b(dt|dated|date)\b/i))); if (d) { out.letter_date = d; break } } }
   }
@@ -84,10 +96,12 @@ export function suggestFields(raw: string): Suggest {
   // 3) References: "Ref:" / "Read:" / "Read the following:" (may be on the number line) and numbered items
   let ri = lines.findIndex(l => REFL.test(l))
   let first = ri >= 0 ? (lines[ri].match(REFL)?.[1] || '') : ''
+  if (ri < 0) { ri = lines.findIndex((l, k) => k < 40 && REFL2.test(l)); if (ri >= 0) first = lines[ri].match(REFL2)?.[1] || '' }
+  if (ri < 0) { ri = lines.findIndex((l, k) => k < 40 && /(?:^|\s)ref(?:erence)?s?\s*[:\-–]+\s*\S/i.test(l)); if (ri >= 0) first = lines[ri].split(/(?:^|\s)ref(?:erence)?s?\s*[:\-–]+\s*/i)[1] || '' }
   if (ri < 0) { ri = lines.findIndex((l, k) => k < 30 && /\bread\s*(the\s+following)?\s*:/i.test(l)); if (ri >= 0) first = lines[ri].split(/\bread\s*(?:the\s+following)?\s*:/i)[1] || '' }
   if (ri >= 0) {
     const parts: string[] = []; if (clean(first)) parts.push(clean(first))
-    for (let j = ri + 1; j < Math.min(lines.length, ri + 10); j++) { const l = lines[j]; if (isRule(l) || SALUTE.test(l) || SUBJ.test(l)) break; parts.push(l) }
+    for (let j = ri + 1; j < Math.min(lines.length, ri + 10); j++) { const l = lines[j]; if (isRule(l) || SALUTE.test(l) || SUBJ.test(l) || TOL.test(l) || DESIG.test(l) && l.length < 60 || (!/\d/.test(l) && (l.length > 40 || /^(the|this|it|in|as|with|please|kindly|you|all)\b/i.test(l)))) break; parts.push(l) }
     const refs = clean(parts.join(' ').replace(/\s+(?=\d{1,2}\s*[).]\s+\D)/g, '; ').replace(/^;\s*/, ''))
     const refs2 = refs.replace(/\s+[*KkXxRrEeOo#+ ]{3,}$/, '')
     if (refs2) out.reference_nos = fixNo(refs2).slice(0, 400)

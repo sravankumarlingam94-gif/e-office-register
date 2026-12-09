@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../lib/version'
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useI18n } from '../lib/i18n'
@@ -24,7 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {anyAdmin && <><div className="text-[11px] uppercase tracking-wider text-navy-300 px-3 mt-4 mb-1">{t('admin')}</div>
           {isSuper && link('/admin/offices', t('offices'), I.off)}{link('/admin/sections', t('sections'), I.sec)}{isSuper && link('/admin/designations', t('designations'), I.des)}{link('/admin/users', t('users'), I.usr)}</>}
         {auditor && link('/audit', t('audit'), I.aud)}
-        <div className="mt-auto pt-4 border-t border-white/10 text-xs text-navy-200 px-2"><div className="font-semibold text-white truncate">{profile?.full_name || profile?.email}</div><div className="truncate">{roles.map(r => t('r_' + r.role)).filter((v, i, a) => a.indexOf(v) === i).join(', ')}</div></div>
+        <div className="mt-auto pt-4 border-t border-white/10 text-xs text-navy-200 px-2"><div className="font-semibold text-white truncate">{profile?.full_name || profile?.email}</div><div className="truncate">{roles.map(r => t('r_' + r.role)).filter((v, i, a) => a.indexOf(v) === i).join(', ')}</div><div className="mt-1 opacity-60">Version {APP_VERSION}</div></div>
       </div></aside>
     <div className="min-w-0">
       <header className="sticky top-0 z-30 flex items-center gap-2 px-4 lg:px-8 h-14 bg-white/90 dark:bg-navy-950/90 backdrop-blur border-b border-slate-200 dark:border-navy-800">

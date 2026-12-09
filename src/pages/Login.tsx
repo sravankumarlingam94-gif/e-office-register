@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../lib/version'
 import { useState, type FormEvent } from 'react'
 import { supabase, errText } from '../lib/supabase'
 import { useI18n } from '../lib/i18n'
@@ -32,5 +33,6 @@ export default function Login() {
         <label className="block mb-5"><span className="label">{t('password')}</span><div className="flex gap-2"><input className="input" type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={8} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} /><button type="button" className="btn-ghost h-11 px-3 text-sm" onClick={() => setShow(!show)}>{t('showPw')}</button></div></label>
         <button className="btn-primary w-full h-11" disabled={busy}>{busy ? t('loading') : mode === 'in' ? t('signIn') : t('signUp')}</button>
         <button type="button" className="mt-4 text-sm text-navy-600 underline w-full" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(null) }}>{mode === 'in' ? t('noAccount') : t('haveAccount')}</button>
+      <div className="text-center text-[11px] text-slate-400 mt-4">Version {APP_VERSION}</div>
       </form></div></div>
 }
