@@ -1,7 +1,7 @@
 // Suggests register fields from the text of an official letter, memo, G.O. or proceedings.
 // Works on PDF text and on OCR output (tolerates common OCR slips such as 0/O in "G.O.O.No").
 
-export type Suggest = { letter_no?: string; letter_date?: string; sender?: string; sender_office?: string; subject?: string; reference_nos?: string; recipient?: string }
+export type Suggest = { letter_no?: string; letter_date?: string; sender?: string; sender_office?: string; subject?: string; reference_nos?: string; recipient?: string; priority?: string; confidential?: boolean; due_date?: string; section_hint?: string }
 
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
 function isoDate(d: number, m: number, y: number): string | undefined {
@@ -125,6 +125,42 @@ export function suggestFields(raw: string): Suggest {
     const lh = lines.slice(0, 5).find(l => /(corporation|limited|ltd|government|department|office|company|board|council|నిగమ|ప్రభుత్వ|కార్యాలయం)/i.test(l))
     if (lh) out.sender_office = /^[A-Z\s.,&()-]+$/.test(lh) ? titleCase(clean(lh)) : clean(lh)
   }
+  // Subject fallback: a "Reg:" / "regarding" line, else the first sentence of the body
+  if (!out.subject) {
+    const rg = lines.find(l => /(\breg(arding)?\b\.?\s*[:\-–]|\s-\s*reg\.?$|\breq(uested)?\s*-\s*reg)/i.test(l) && l.length > 25)
+    if (rg) out.subject = clean(rg.replace(/^.*?\breg(arding)?\s*[:\-–]\s*/i, '')).slice(0, 500)
+  }
+  if (!out.subject) {
+    const st = Math.max(0, lines.findIndex(l => SALUTE.test(l)))
+    const body = lines.slice(st + 1, st + 8).filter(l => l.length > 20 && !TOL.test(l)).join(' ')
+    const first = body.split(/(?<=[a-z0-9)]\.)\s+(?=[A-Z0-9])/)[0]
+    if (first && first.length > 25) out.subject = clean(first).slice(0, 300)
+  }
+
+  // Priority, confidentiality and due date from the wording of the letter
+  const flat = text.replace(/\s+/g, ' ')
+  const top = lines.slice(0, 15).join(' ')
+  if (/most\s+urgent|immediate|top\s+priority|అత్యంత\s*అత్యవసర/i.test(top)) out.priority = 'most_urgent'
+  else if (/\burgent\b|time[\s-]*bound|అత్యవసర/i.test(top) || /\burgent(ly)?\b/i.test(out.subject || '')) out.priority = 'urgent'
+  if (/\b(confidential|secret)\b|రహస్య/i.test(top)) out.confidential = true
+  const due = flat.match(/(?:on or before|not later than|before|by|latest by|within)\s+(?:the\s+)?(\d{1,2}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9},?\s+\d{4})/i)
+  if (due) { const d = findDate(due[1]); if (d && (!out.letter_date || d >= out.letter_date)) out.due_date = d }
+  if (!out.due_date && out.letter_date) {
+    const w = flat.match(/within\s+(\d{1,2}|one|two|three|five|seven|ten|fifteen)\s*(?:\(\d+\)\s*)?(days|weeks?)/i)
+    if (w) { const nmap: Record<string, number> = { one: 1, two: 2, three: 3, five: 5, seven: 7, ten: 10, fifteen: 15 }; let n = +w[1] || nmap[w[1].toLowerCase()] || 0; if (/week/i.test(w[2])) n *= 7
+      if (n) { const [y, m, dd] = out.letter_date.split('-').map(Number); out.due_date = new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10) } }
+  }
+
+  // Which section usually handles this kind of letter
+  const sub = (out.subject || '') + ' ' + lines.slice(0, 20).join(' ')
+  const RULES: [string, RegExp][] = [
+    ['ACC', /\b(pay|salary|salaries|bill|bills|d\.?a\.?\b|dearness|arrears?|accounts?|audit|budget|payment|reimbursement|advance|gpf|cpf|pension|income tax|tds|gst|invoice|ledger|cheque|remittance|recovery)\b/i],
+    ['EST', /\b(holidays?|leave|transfer|posting|promotion|seniority|service register|establishment|estt|appointment|retirement|joining|relieving|deputation|disciplinary|charge memo|increment|industrial relations|attendance|recruitment|staff|personnel)\b/i],
+    ['STR', /\b(stores?|material|indent|purchase order|\bp\.?o\.?\b|tender|supply|spares|procurement|inventory|grn|stock)\b/i],
+    ['TECH', /\b(boiler|turbine|unit|generation|maintenance|o&m|outage|shutdown|coal|ash|plant|technical|repair|commissioning|load|mw|transformer|electrical|mechanical)\b/i],
+    ['ADM', /\b(administration|general|meeting|vehicle|security|circular|guest|function|celebration|hindi|rti|vigilance)\b/i],
+  ]
+  for (const [code, re] of RULES) if (re.test(sub)) { out.section_hint = code; break }
   void pages
   return out
 }

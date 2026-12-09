@@ -9,7 +9,7 @@ export default function InwardPage() {
   const { t, lang } = useI18n(); const { offices, can } = useAuth()
   const [rows, setRows] = useState<Inward[] | null>(null); const [total, setTotal] = useState(0); const [page, setPage] = useState(1)
   const [q, setQ] = useState(''); const [office, setOffice] = useState(''); const [year, setYear] = useState(''); const [status, setStatus] = useState('')
-  const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null); const [show, setShow] = useState(false)
+  const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null); const [show, setShow] = useState(false); const [initFile, setInitFile] = useState<File | null>(null)
   const [sections, setSections] = useState<Section[]>([])
   const [docs, setDocs] = useState<Record<string, string>>({})
   const regOffices = offices.filter(o => o.active && can(o.id, ['inward_clerk', 'office_admin']))
@@ -31,7 +31,10 @@ export default function InwardPage() {
   const secName = (id: string | null) => { const s = sections.find(x => x.id === id); return s ? (lang === 'te' && s.name_te ? s.name_te : s.name) : '—' }
   const offCode = (id: string) => offices.find(o => o.id === id)?.code || ''
   return <div>
-    <PageHead title={t('inward')} sub={t('phase')} actions={<>{regOffices.length > 0 && <button className="btn-primary" onClick={() => setShow(true)}>+ {t('newInward')}</button>}<button className="btn-ghost" onClick={() => window.print()}>{t('print')}</button></>} />
+    <PageHead title={t('inward')} sub={t('phase')} actions={<>{regOffices.length > 0 && <>
+      <label className="btn-primary cursor-pointer">📄 {t('upLetter')}<input type="file" className="hidden" accept="application/pdf,image/*" onChange={e => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) { setInitFile(fl); setShow(true) } }} /></label>
+      <label className="btn-primary cursor-pointer">📷 {t('upCam')}<input type="file" className="hidden" accept="image/*" capture="environment" onChange={e => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) { setInitFile(fl); setShow(true) } }} /></label>
+      <button className="btn-ghost border border-slate-300 dark:border-navy-700" onClick={() => { setInitFile(null); setShow(true) }}>+ {t('manualEntry')}</button></>}<button className="btn-ghost" onClick={() => window.print()}>{t('print')}</button></>} />
     <ErrorBox msg={err} /><OkBox msg={ok} />
     <div className="card p-3 mb-4 flex flex-wrap gap-2 print:hidden">
       <form className="flex gap-2 flex-1 min-w-[240px]" onSubmit={e => { e.preventDefault(); setPage(1); load() }}><input className="input" placeholder={t('searchPh')} value={q} onChange={e => setQ(e.target.value)} aria-label={t('search')} /><button className="btn-primary">{t('search')}</button></form>
@@ -48,12 +51,12 @@ export default function InwardPage() {
         <td className="td max-w-md">{l.confidential && <span className="badge bg-red-100 text-red-800 mr-1">🔒</span>}{l.subject}<div className="text-[11px] text-slate-400 font-mono">{l.tracking_id}</div>{docs[l.id] && <button className="text-xs text-navy-700 dark:text-sky-300 underline print:hidden" onClick={async () => { const w = window.open('', '_blank'); const r = await supabase.storage.from('documents').createSignedUrl(docs[l.id], 300); if (r.data?.signedUrl && w) w.location.href = r.data.signedUrl; else { w?.close(); setErr(r.error ? errText(r.error) : 'Could not open the file') } }}>📎 {t('viewLetter')}</button>}</td>
         <td className="td">{secName(l.current_section_id)}</td><td className="td"><Pri p={l.priority} /></td><td className="td"><Stat s={l.status} /></td></tr>)}</tbody></table></div>}
       <Pager page={page} pages={Math.ceil(total / PER)} setPage={setPage} /></div>
-    {show && <RegisterForm offices={regOffices} sections={sections} onClose={() => setShow(false)} onDone={(m) => { setShow(false); setOk(m); setPage(1); load() }} />}
+    {show && <RegisterForm initial={initFile} offices={regOffices} sections={sections} onClose={() => { setShow(false); setInitFile(null) }} onDone={(m) => { setShow(false); setInitFile(null); setOk(m); setPage(1); load() }} />}
   </div>
 }
-function RegisterForm({ offices, sections, onClose, onDone }: { offices: { id: string; code: string; name: string }[]; sections: Section[]; onClose: () => void; onDone: (m: string) => void }) {
+function RegisterForm({ offices, sections, onClose, onDone, initial }: { offices: { id: string; code: string; name: string }[]; sections: Section[]; onClose: () => void; onDone: (m: string) => void; initial?: File | null }) {
   const { t } = useI18n(); const { session } = useAuth(); const user = session?.user
-  const [f, setF] = useState<Record<string, string | boolean>>({ office_id: offices[0]?.id || '', priority: 'normal', confidential: false })
+  const [f, setF] = useState<Record<string, string | boolean>>({ office_id: offices[0]?.id || '', priority: 'normal', confidential: false, received_at: new Date().toISOString() })
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [file, setFile] = useState<File | null>(null); const [ext, setExt] = useState<Extracted | null>(null)
   const [prog, setProg] = useState<string | null>(null); const [filled, setFilled] = useState<string[]>([]); const [showText, setShowText] = useState(false)
@@ -71,12 +74,15 @@ function RegisterForm({ offices, sections, onClose, onDone }: { offices: { id: s
       setFile(use)
       const x = await extractFile(use, (m, pct, pg, of) => setProg(t('x_' + m).replace('{p}', String(pg ?? '')).replace('{n}', String(of ?? '')) + (pct !== undefined ? ` ${pct}%` : '')))
       setExt(x); setProg(null)
-      const sg = suggestFields(x.text) as Record<string, string | undefined>
-      const nf = { ...f }; const got: string[] = []
-      for (const [k, val] of Object.entries(sg)) if (val && !String(nf[k] ?? '').trim()) { nf[k] = val; if (k !== 'recipient') got.push(k) }
+      const sg = suggestFields(x.text) as Record<string, string | boolean | undefined>
+      const nf: Record<string, string | boolean> = { office_id: f.office_id, priority: 'normal', confidential: false, received_at: f.received_at || new Date().toISOString() }; const got: string[] = []
+      for (const [k, val] of Object.entries(sg)) { if (val === undefined || val === '' || k === 'section_hint') continue; nf[k] = val; if (k !== 'recipient') got.push(k) }
+      const hint = String(sg.section_hint || '')
+      if (hint) { const sec = sections.filter(s => s.office_id === nf.office_id).find(s => s.code.toUpperCase() === hint || s.name.toUpperCase().startsWith(({ ACC: 'ACCOUNT', EST: 'ESTABLISH', STR: 'STORE', TECH: 'TECHNICAL', ADM: 'ADMIN' } as Record<string, string>)[hint] || '#')); if (sec) { nf.receiving_section_id = sec.id; got.push('receiving_section_id') } }
       setF(nf); setFilled(got)
     } catch (e) { setProg(null); setErr(e instanceof Error ? e.message : String(e)) }
   }
+  useEffect(() => { if (initial) pick(initial) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   async function submit(e: FormEvent) {
     e.preventDefault(); setErr(null)
     if (!v('sender').trim() || !v('subject').trim()) { setErr(t('required')); return }
@@ -116,18 +122,20 @@ function RegisterForm({ offices, sections, onClose, onDone }: { offices: { id: s
     </div>
     <form onSubmit={submit} className="grid sm:grid-cols-2 gap-3">
       <Field label={t('office')}><select className="input" value={v('office_id')} onChange={set('office_id')}>{offices.map(o => <option key={o.id} value={o.id}>{o.code} — {o.name}</option>)}</select></Field>
-      <Field label={t('received')}><input className="input" type="datetime-local" onChange={e => setF({ ...f, received_at: e.target.value ? new Date(e.target.value).toISOString() : '' })} /></Field>
+      <Field label={t('received')}><input className="input" type="datetime-local" value={f.received_at ? localDT(String(f.received_at)) : ''} onChange={e => setF({ ...f, received_at: e.target.value ? new Date(e.target.value).toISOString() : '' })} /></Field>
       <Field label={t('letterNo')}><input className={'input' + hl('letter_no')} value={v('letter_no')} onChange={set('letter_no')} /></Field>
       <Field label={t('letterDate')}><input className={'input' + hl('letter_date')} type="date" value={v('letter_date')} onChange={set('letter_date')} /></Field>
       <Field label={t('sender') + ' *'}><input className={'input' + hl('sender')} required value={v('sender')} onChange={set('sender')} /></Field>
       <Field label={t('senderOffice')}><input className={'input' + hl('sender_office')} value={v('sender_office')} onChange={set('sender_office')} /></Field>
       <Field label={t('subject') + ' *'} wide><textarea className={'input h-20 py-2' + hl('subject')} required value={v('subject')} onChange={set('subject')} /></Field>
       <Field label={t('refs')}><input className={'input' + hl('reference_nos')} value={v('reference_nos')} onChange={set('reference_nos')} /></Field>
-      <Field label={t('section')}><select className="input" value={v('receiving_section_id')} onChange={set('receiving_section_id')}><option value="">—</option>{sections.filter(s => s.office_id === f.office_id).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-      <Field label={t('priority')}><select className="input" value={v('priority')} onChange={set('priority')}>{['normal', 'urgent', 'most_urgent'].map(p => <option key={p} value={p}>{t('p_' + p)}</option>)}</select></Field>
-      <Field label={t('dueDate')}><input className="input" type="date" value={v('due_date')} onChange={set('due_date')} /></Field>
+      <Field label={t('section')}><select className={'input' + hl('receiving_section_id')} value={v('receiving_section_id')} onChange={set('receiving_section_id')}><option value="">—</option>{sections.filter(s => s.office_id === f.office_id).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+      <Field label={t('priority')}><select className={'input' + hl('priority')} value={v('priority')} onChange={set('priority')}>{['normal', 'urgent', 'most_urgent'].map(p => <option key={p} value={p}>{t('p_' + p)}</option>)}</select></Field>
+      <Field label={t('dueDate')}><input className={'input' + hl('due_date')} type="date" value={v('due_date')} onChange={set('due_date')} /></Field>
       <Field label={t('remarks')} wide><input className="input" value={v('remarks')} onChange={set('remarks')} /></Field>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={!!f.confidential} onChange={e => setF({ ...f, confidential: e.target.checked })} />{t('confidential')}</label>
       <div className="sm:col-span-2 flex justify-end gap-2 mt-2"><button type="button" className="btn-ghost" onClick={onClose}>{t('cancel')}</button><button className="btn-primary" disabled={busy || !!prog}>{busy ? t('loading') : t('save')}</button></div>
     </form></Modal>
 }
+
+function localDT(iso: string) { const d = new Date(iso); if (isNaN(+d)) return ''; const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
